@@ -119,6 +119,23 @@ const Storefront: React.FC = () => {
     finally { setProfileSaving(false); }
   };
 
+  // The public switch saves on its own, so "live" on screen always means live.
+  // Only isPublic is sent: other unsaved edits in the form stay unsaved.
+  const [publishing, setPublishing] = useState(false);
+  const togglePublic = async () => {
+    const next = !profile.isPublic;
+    setPublishing(true);
+    try {
+      const data = await apiRequest<any>(`/businesses/${user?.businessId}/profile`, { method: 'PUT', body: { isPublic: next } });
+      setProfile(p => ({ ...p, isPublic: next }));
+      if (data.slug) {
+        setShareUrl(`${window.location.origin}/biz/${data.slug}`);
+      }
+      refreshBranding();
+    } catch (err: any) { alert(err.message); }
+    finally { setPublishing(false); }
+  };
+
   useEffect(() => {
     if (!shareUrl) { setQrDataUrl(''); return; }
     QRCode.toDataURL(shareUrl, { width: 240, margin: 1, color: { dark: profile.accentColor || '#0f172a', light: '#ffffff' } })
@@ -205,8 +222,8 @@ const Storefront: React.FC = () => {
                 </p>
               </div>
             </div>
-            <button type="button" onClick={() => setProfile(p => ({ ...p, isPublic: !p.isPublic }))}
-              className={`relative w-11 h-6 rounded-full flex-shrink-0 transition-colors ${profile.isPublic ? 'bg-slate-900' : 'bg-slate-200'}`}>
+            <button type="button" onClick={togglePublic} disabled={publishing}
+              className={`relative w-11 h-6 rounded-full flex-shrink-0 transition-colors disabled:opacity-60 ${profile.isPublic ? 'bg-slate-900' : 'bg-slate-200'}`}>
               <span className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow-sm transition-transform ${profile.isPublic ? 'translate-x-5' : ''}`} />
             </button>
           </div>
